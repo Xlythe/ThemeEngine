@@ -90,3 +90,29 @@ Use resource references with the short names, such as `app:textColor="@color/tit
 ### Framework widgets
 
 Custom framework views can call `ThemedWidgets.apply(this, attrs, defStyleAttr, defStyleRes)` after construction. It applies common background properties and the themed properties supported by the widget family.
+
+### Reading from a theme provider app
+
+An app that reads a catalog and images from a separate theme provider app can check the provider's signature, load its files off the main thread, and read its colours without crashing on a bad one.
+
+```java
+// In Application.onCreate(): the provider's release certificate, and its development one for debug builds.
+PackageTrust.addSigningCertificate("com.example.themes", RELEASE_SHA256);
+PackageTrust.addDebugSigningCertificate("com.example.themes", DEBUG_SHA256);
+
+if (PackageTrust.isTrusted(context, "com.example.themes")) {
+  // On a worker thread: at most 1 MB, or null.
+  byte[] catalog = ThemeAssets.read(context, catalogUri, 1024 * 1024);
+
+  // On the main thread: decoded in the background, sized for the view.
+  ThemeAssets.loadBitmap(context, imageUri, view.getWidth(), view.getHeight(), bitmap -> {
+    if (bitmap != null) view.setImageBitmap(bitmap);
+  });
+
+  int background = ThemeColors.parseColor(theme.optString("background"), Color.WHITE);
+  int text = ThemeColors.readableOn(
+      background, ThemeColors.parseColor(theme.optString("text"), Color.BLACK), ThemeColors.TEXT_CONTRAST);
+}
+```
+
+`isTrusted` accepts a package signed with this app's own certificate or a pinned one. A debug pin counts only while this app is debuggable. On Android 11 and newer, declare the provider in a `<queries>` element.
