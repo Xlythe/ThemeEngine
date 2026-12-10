@@ -7,7 +7,7 @@ Where to Download
 -----------------
 ```groovy
 dependencies {
-  implementation 'com.xlythe:theme-engine:3.0.1'
+  implementation 'com.xlythe:theme-engine:3.1.0'
 }
 ```
 
@@ -17,7 +17,7 @@ For a Compose app on API 21 or newer, add the Compose artifact. It brings in the
 
 ```groovy
 dependencies {
-  implementation 'com.xlythe:theme-engine-compose:3.0.1'
+  implementation 'com.xlythe:theme-engine-compose:3.1.0'
 }
 ```
 
