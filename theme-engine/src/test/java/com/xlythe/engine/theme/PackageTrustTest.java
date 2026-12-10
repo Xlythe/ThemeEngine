@@ -11,6 +11,7 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
 import android.content.pm.SigningInfo;
+import android.os.Build;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -22,7 +23,8 @@ import org.robolectric.annotation.Config;
 import java.security.MessageDigest;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 28)
+// 21 reads PackageInfo.signatures, and 28 on read SigningInfo.
+@Config(sdk = {21, 28, 33})
 public class PackageTrustTest {
     private static final Signature OWN = new Signature(new byte[] {1, 2, 3, 4});
     private static final Signature PROVIDER = new Signature(new byte[] {5, 6, 7, 8});
@@ -34,7 +36,9 @@ public class PackageTrustTest {
     public void signThisApp() {
         PackageInfo own = shadowOf(context.getPackageManager())
                 .getInternalMutablePackageInfo(context.getPackageName());
-        own.signingInfo = signingInfo(OWN);
+        if (Build.VERSION.SDK_INT >= 28) {
+            own.signingInfo = signingInfo(OWN);
+        }
         own.signatures = new Signature[] {OWN};
     }
 
@@ -50,6 +54,24 @@ public class PackageTrustTest {
         assertFalse(PackageTrust.isTrusted(context, "theme.pinned"));
         PackageTrust.addSigningCertificate("theme.pinned", colons(sha256(PROVIDER)));
         assertTrue(PackageTrust.isTrusted(context, "theme.pinned"));
+    }
+
+    @Test
+    public void aDebugCertificateIsTrustedOnlyWhileThisAppIsDebuggable() {
+        PackageTrust.addDebugSigningCertificate("theme.debug", sha256(PROVIDER));
+        install("theme.debug", PROVIDER);
+        context.getApplicationInfo().flags &= ~ApplicationInfo.FLAG_DEBUGGABLE;
+        assertFalse(PackageTrust.isTrusted(context, "theme.debug"));
+        context.getApplicationInfo().flags |= ApplicationInfo.FLAG_DEBUGGABLE;
+        assertTrue(PackageTrust.isTrusted(context, "theme.debug"));
+    }
+
+    @Test
+    public void anUnknownCertificateIsNotTrustedEvenWhileDebuggable() {
+        PackageTrust.addDebugSigningCertificate("theme.unknown", sha256(PROVIDER));
+        install("theme.unknown", STRANGER);
+        context.getApplicationInfo().flags |= ApplicationInfo.FLAG_DEBUGGABLE;
+        assertFalse(PackageTrust.isTrusted(context, "theme.unknown"));
     }
 
     @Test
@@ -93,6 +115,8 @@ public class PackageTrustTest {
                 () -> PackageTrust.addSigningCertificate("theme.bad", sha256(PROVIDER) + "0"));
         assertThrows(IllegalArgumentException.class,
                 () -> PackageTrust.addSigningCertificate("", sha256(PROVIDER)));
+        assertThrows(IllegalArgumentException.class,
+                () -> PackageTrust.addDebugSigningCertificate("theme.bad", "not a fingerprint"));
     }
 
     private void install(String packageName, Signature... signers) {
@@ -101,7 +125,9 @@ public class PackageTrustTest {
         info.applicationInfo = new ApplicationInfo();
         info.applicationInfo.packageName = packageName;
         if (signers.length > 0) {
-            info.signingInfo = signingInfo(signers);
+            if (Build.VERSION.SDK_INT >= 28) {
+                info.signingInfo = signingInfo(signers);
+            }
             info.signatures = signers;
         }
         PackageManager manager = context.getPackageManager();

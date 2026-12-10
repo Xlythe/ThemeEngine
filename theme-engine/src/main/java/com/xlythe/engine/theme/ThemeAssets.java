@@ -13,6 +13,7 @@ import android.util.Log;
 import androidx.annotation.MainThread;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.Px;
 import androidx.annotation.WorkerThread;
 
 import java.io.ByteArrayOutputStream;
@@ -28,7 +29,7 @@ import java.util.concurrent.TimeUnit;
  * Reads files another app serves, such as the assets a theme provider app shares through its
  * {@link FileProvider}, within limits, and decodes images no larger than they are drawn. Reading
  * through a provider and decoding take tens of milliseconds, so they belong off the main thread:
- * {@link #loadBitmap} decodes on threads of its own, and the other methods run on the caller's.
+ * {@link #loadBitmap} decodes on threads of its own, and {@link #read} runs on the caller's.
  */
 public final class ThemeAssets {
     /** The most bytes an image may take, encoded. A larger one isn't read. */
@@ -99,22 +100,16 @@ public final class ThemeAssets {
     }
 
     /**
-     * Decodes the image at the uri for drawing at the given size. One larger than that in both
-     * directions is halved while it still covers it, so a picture drawn to fill a screen keeps
-     * enough pixels to crop, at a quarter of the memory or less. A smaller one is decoded as it
-     * is. A compiled nine-patch is always decoded at full size, so its stretch areas still fit.
+     * Decodes the image at the uri on the caller's thread, sized and limited as
+     * {@link #loadBitmap} describes.
      *
-     * <p>Files over 16 MB aren't read, and an image that would still decode to more than 4096 ×
-     * 4096 pixels isn't decoded.</p>
-     *
-     * @param width the width it is drawn at, in pixels
-     * @param height the height it is drawn at, in pixels
-     * @return the image, or null if it can't be read or isn't an image this device decodes
+     * @return the image, or null if it can't be read, isn't an image this device decodes, or is
+     *     over the limits
      */
     @WorkerThread
     @Nullable
-    public static Bitmap decodeBitmap(
-            @NonNull Context context, @NonNull Uri uri, int width, int height) {
+    static Bitmap decodeBitmap(
+            @NonNull Context context, @NonNull Uri uri, @Px int width, @Px int height) {
         byte[] data = read(context, uri, MAX_IMAGE_BYTES);
         if (data == null) {
             return null;
@@ -150,15 +145,21 @@ public final class ThemeAssets {
     }
 
     /**
-     * Decodes the image at the uri as {@link #decodeBitmap} does, off the main thread, and
-     * delivers it on the main thread.
+     * Decodes the image at the uri off the main thread, for drawing at the given size, and
+     * delivers it on the main thread. One larger than that in both directions is halved while it
+     * still covers it, so a picture drawn to fill a screen keeps enough pixels to crop, at a
+     * quarter of the memory or less. A smaller one is decoded as it is. A compiled nine-patch is
+     * always decoded at full size, so its stretch areas still fit.
+     *
+     * <p>Files over 16 MB aren't read, and an image that would still decode to more than 4096 ×
+     * 4096 pixels isn't decoded: the callback hears null.</p>
      *
      * @param width the width it is drawn at, in pixels
      * @param height the height it is drawn at, in pixels
      */
     @MainThread
     public static void loadBitmap(@NonNull Context context, @NonNull final Uri uri,
-            final int width, final int height, @NonNull final Callback callback) {
+            @Px final int width, @Px final int height, @NonNull final Callback callback) {
         // The application's context, so a decode in flight doesn't keep an Activity.
         final Context application = context.getApplicationContext();
         sExecutor.execute(new Runnable() {
