@@ -157,7 +157,7 @@ public class ThemeTest {
         shadowOf(Looper.getMainLooper()).idle();
     }
 
-    @Test @Config(sdk = {21, 28, 33}) public void wrappedWidgetContextsAutomaticallyRefreshOneHost() {
+    @Test @Config(sdk = {24, 28, 37}) public void wrappedWidgetContextsAutomaticallyRefreshOneHost() {
         String pkg = "theme.active";
         Theme.setPackageName(pkg);
         ActivityController<CountingActivity> screen =
@@ -175,7 +175,7 @@ public class ThemeTest {
         screen.pause().stop().destroy();
     }
 
-    @Test @Config(sdk = {21, 28, 33}) public void stoppedCustomWidgetHostCoalescesChanges() {
+    @Test @Config(sdk = {24, 28, 37}) public void stoppedCustomWidgetHostCoalescesChanges() {
         String pkg = "theme.stopped";
         Theme.setPackageName(pkg);
         ActivityController<CountingActivity> screen =

@@ -23,8 +23,8 @@ import org.robolectric.annotation.Config;
 import java.security.MessageDigest;
 
 @RunWith(RobolectricTestRunner.class)
-// 21 reads PackageInfo.signatures, and 28 on read SigningInfo.
-@Config(sdk = {21, 28, 33})
+// 24 reads PackageInfo.signatures, and 28 on read SigningInfo.
+@Config(sdk = {24, 28, 37})
 public class PackageTrustTest {
     private static final Signature OWN = new Signature(new byte[] {1, 2, 3, 4});
     private static final Signature PROVIDER = new Signature(new byte[] {5, 6, 7, 8});

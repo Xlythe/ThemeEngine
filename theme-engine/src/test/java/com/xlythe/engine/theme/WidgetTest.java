@@ -15,7 +15,7 @@ import org.robolectric.annotation.Config;
 import static org.junit.Assert.*;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = {21, 28, 33})
+@Config(sdk = {24, 28, 37})
 public class WidgetTest {
     private final Context context = new ContextThemeWrapper(RuntimeEnvironment.getApplication(),
             androidx.appcompat.R.style.Theme_AppCompat);
