@@ -61,10 +61,18 @@ afterEvaluate {
 }
 
 signing {
-    useInMemoryPgpKeys(
-            localProperties.getProperty("signing.keyId"),
-            localProperties.getProperty("signing.key"),
-            localProperties.getProperty("signing.password"),
-    )
+    if (localProperties.getProperty("signing.key") != null) {
+        useInMemoryPgpKeys(
+                localProperties.getProperty("signing.keyId"),
+                localProperties.getProperty("signing.key"),
+                localProperties.getProperty("signing.password"),
+        )
+    }
     sign publishing.publications
+}
+
+// Only sign when publishing to Maven Central, so publishToMavenLocal works without signing keys.
+gradle.taskGraph.whenReady { graph ->
+    boolean remote = graph.hasTask("${project.path}:publish")
+    tasks.withType(Sign).configureEach { enabled = remote }
 }

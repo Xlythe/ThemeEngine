@@ -37,7 +37,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowPackageManager
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [28])
+@Config(sdk = [28, 37])
 class ThemeEngineThemeTest {
     @get:Rule val ui = createAndroidComposeRule<ComponentActivity>()
 
